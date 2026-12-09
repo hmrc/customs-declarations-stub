@@ -20,9 +20,12 @@ import uk.gov.hmrc.customs.declarations.stub.generators.NotificationGenerator.{
   additionalInformation,
   detainmentInformation,
   externalAmendment,
+  seizureOrDestructionInformation,
   Amended,
   DetainedNotificationMessage,
-  FunctionCode
+  FunctionCode,
+  GoodsDestroyed,
+  GoodsSeized
 }
 
 import java.time.{ZoneId, ZonedDateTime}
@@ -86,7 +89,8 @@ class NotificationGenerator @Inject() (notificationValueGenerator: NotificationV
   private def notificationResponse(code: FunctionCode, mrn: String, acceptanceDateTime: NodeSeq, issuedAt: ZonedDateTime, lrn: String): Elem = {
     val functionalReference = UUID.randomUUID().toString.replace("-", "")
     val hasAdditionalInformationNode = lrn.startsWith("Q") && code != Amended
-    val hasDetainmentInformation = lrn.startsWith("V")
+    val hasDetainmentInformation = lrn.startsWith("V") || lrn.startsWith("S") || lrn.startsWith("T")
+    val isSeizedOrDestroyed = code == GoodsSeized || code == GoodsDestroyed
 
     val errorNode = if (lrn.startsWith("BCDS")) {
       val CDSErrorCode = lrn.substring(1, 9)
@@ -104,9 +108,11 @@ class NotificationGenerator @Inject() (notificationValueGenerator: NotificationV
       </p:IssueDateTime>
       {if (hasAdditionalInformationNode) additionalInformation else NodeSeq.Empty}
       {if (hasDetainmentInformation && code == DetainedNotificationMessage) detainmentInformation else NodeSeq.Empty}
+      {if (isSeizedOrDestroyed) seizureOrDestructionInformation else NodeSeq.Empty}
       {nameCode(code)}
       <p:Declaration>
         {acceptanceDateTime}
+        {if (isSeizedOrDestroyed) cancellationDateTime(issuedAt) else NodeSeq.Empty}
         <p:FunctionalReferenceID>{lrn}</p:FunctionalReferenceID>
         <p:ID>{mrn}</p:ID>
         <p:VersionID>{if (code == Amended) 2 else 1}</p:VersionID>
@@ -116,6 +122,11 @@ class NotificationGenerator @Inject() (notificationValueGenerator: NotificationV
     </p:Response>
   }
 // scalastyle:on
+
+  private def cancellationDateTime(issuedAt: ZonedDateTime): NodeSeq =
+    <p:CancellationDateTime>
+      <p2:DateTimeString xmlns:p2="urn:wco:datamodel:WCO:Response_DS:DMS:2" formatCode="304">{format304.format(issuedAt)}</p2:DateTimeString>
+    </p:CancellationDateTime>
 
   def nameCode(code: FunctionCode): NodeSeq =
     if (code.nameCode.isDefined)
@@ -223,6 +234,14 @@ object NotificationGenerator {
       <_2_1:StatementDescription>detained</_2_1:StatementDescription>
       <_2_1:StatementTypeCode>DET</_2_1:StatementTypeCode>
     </_2_1:AdditionalInformation>
+
+  // As per the DMSSEZ (19) and DMSDTY (20) example notifications
+  val seizureOrDestructionInformation: NodeSeq =
+    <p:AdditionalInformation>
+      <p:StatementCode>A2</p:StatementCode>
+      <p:StatementDescription>The motivation for the customs position</p:StatementDescription>
+      <p:StatementTypeCode>AFB</p:StatementTypeCode>
+    </p:AdditionalInformation>
 
   val characterValue: Map[Char, Int] = Map(
     '0' -> 0,
@@ -363,6 +382,20 @@ object NotificationGenerator {
     val isError = false
 
     override def toString(): String = "Your goods are waiting for you. Please make an immediate payment to release them"
+  }
+
+  case object GoodsSeized extends FunctionCode {
+    val fullCode: String = "19"
+    val isError = false
+
+    override def toString(): String = "Goods Seized"
+  }
+
+  case object GoodsDestroyed extends FunctionCode {
+    val fullCode: String = "20"
+    val isError = false
+
+    override def toString(): String = "Goods Destroyed"
   }
 
   case object GoodsHaveExitedTheCommunity extends FunctionCode {

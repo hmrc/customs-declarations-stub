@@ -84,7 +84,7 @@ class NotificationConnector @Inject() (http: HttpClientV2, generator: Notificati
       }
     }
 
-  private val validPrompts = List('B', 'C', 'D', 'G', 'I', 'J', 'K', 'L', 'N', 'P', 'Q', 'R', 'U', 'V', 'W', 'X')
+  private val validPrompts = List('B', 'C', 'D', 'G', 'I', 'J', 'K', 'L', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X')
 
   // scalastyle:off
   def generate(default: String, operation: String, declaration: Declaration): (FiniteDuration, String, Option[String]) = {
@@ -178,6 +178,8 @@ class NotificationConnector @Inject() (http: HttpClientV2, generator: Notificati
       case 'P' => List.empty[FunctionCode]
       case 'Q' => preliminaryNotifications :+ QueryNotificationMessage
       case 'R' => List(Received)
+      case 'S' => preliminaryNotifications ++ List(DetainedNotificationMessage, GoodsSeized)
+      case 'T' => preliminaryNotifications ++ List(DetainedNotificationMessage, GoodsDestroyed)
       case 'U' => preliminaryNotifications :+ UndergoingPhysicalCheck
       case 'V' => preliminaryNotifications :+ DetainedNotificationMessage
       case 'X' => preliminaryNotifications ++ List(Cleared, GoodsHaveExitedTheCommunity)
