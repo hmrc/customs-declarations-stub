@@ -93,8 +93,6 @@ LRNs starting with 'S' or 'T' replicate the seized and destroyed scenarios. Like
 
 The 'Goods Seized' and 'Goods Destroyed' notifications match the DMSSEZ and DMSDTY examples: they carry an `AdditionalInformation` block (`StatementCode` A2, `StatementTypeCode` AFB) and a `Declaration/CancellationDateTime`.
 
-Note that `customs-declare-exports` maps function codes 19 and 20 to the seized and destroyed statuses only when its `features.seizedAndDestroyed` flag is enabled; with the flag disabled they are parsed as 'Unknown'.
-
 ### Cancellations
 The third character can be used to determine the notification response of a cancellation request:
 - 'S' - Stub sends 'Customs Position Granted', indicating successful cancellation
