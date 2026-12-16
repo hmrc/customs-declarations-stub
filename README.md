@@ -51,8 +51,8 @@ If the LRN starts with:
 - 'P' - Stub will not send any notifications, resulting in a 'Declaration Pending' state
 - 'Q' - Stub will send a 'Query Notification Message' notification
 - 'R' - Stub will send a 'Received' notification
-- 'S' - Stub will send 'Detained' and then 'Goods Seized' (DMSSEZ, function code 19) notifications
-- 'T' - Stub will send 'Detained' and then 'Goods Destroyed' (DMSDTY, function code 20) notifications
+- 'S' - Stub will send 'Detained' and then 'Goods Seized' notifications
+- 'T' - Stub will send 'Detained' and then 'Goods Destroyed' notifications
 - 'U' - Stub will send an 'Undergoing Physical Check' notification
 - 'V' - Stub will send a 'Detained' notification
 - 'X' - Stub will send a 'Goods Have Exited The Community' notification

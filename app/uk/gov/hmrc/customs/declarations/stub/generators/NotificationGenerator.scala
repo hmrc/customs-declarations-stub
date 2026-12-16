@@ -235,7 +235,6 @@ object NotificationGenerator {
       <_2_1:StatementTypeCode>DET</_2_1:StatementTypeCode>
     </_2_1:AdditionalInformation>
 
-  // As per the DMSSEZ (19) and DMSDTY (20) example notifications
   val seizureOrDestructionInformation: NodeSeq =
     <p:AdditionalInformation>
       <p:StatementCode>A2</p:StatementCode>
