@@ -51,6 +51,8 @@ If the LRN starts with:
 - 'P' - Stub will not send any notifications, resulting in a 'Declaration Pending' state
 - 'Q' - Stub will send a 'Query Notification Message' notification
 - 'R' - Stub will send a 'Received' notification
+- 'S' - Stub will send 'Detained' and then 'Goods Seized' notifications
+- 'T' - Stub will send 'Detained' and then 'Goods Destroyed' notifications
 - 'U' - Stub will send an 'Undergoing Physical Check' notification
 - 'V' - Stub will send a 'Detained' notification
 - 'X' - Stub will send a 'Goods Have Exited The Community' notification
@@ -83,6 +85,13 @@ Note that, frontend side, the **content** of the "Confirmation" page displayed a
 - 'X' - 'Goods Have Exited The Community' status => "**Your declaration is still being checked**" content
 
 For LRNs that have any other initial letter, the "Confirmation" page will show the "**Declaration accepted**" page.
+
+#### Seized and destroyed declarations
+LRNs starting with 'S' or 'T' replicate the seized and destroyed scenarios. Like the 'Accepted' scenarios, the preliminary notifications depend on the declaration type ('Accepted', or 'Received' then 'Accepted'), followed by:
+- 'S' - 'Detained' (52) then 'Goods Seized' (19), e.g. LRN `SLRN1234567`
+- 'T' - 'Detained' (52) then 'Goods Destroyed' (20), e.g. LRN `TLRN1234567`
+
+The 'Goods Seized' and 'Goods Destroyed' notifications match the DMSSEZ and DMSDTY examples: they carry an `AdditionalInformation` block (`StatementCode` A2, `StatementTypeCode` AFB) and a `Declaration/CancellationDateTime`.
 
 ### Cancellations
 The third character can be used to determine the notification response of a cancellation request:

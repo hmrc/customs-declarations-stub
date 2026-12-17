@@ -34,6 +34,7 @@ import uk.gov.hmrc.http.client.HttpClientV2
 
 import java.util.UUID
 import scala.concurrent.duration.{Duration, FiniteDuration}
+import scala.xml.{Elem, XML}
 
 class NotificationConnectorSpec extends UnitTestSpec with GuiceOneAppPerSuite with BeforeAndAfterAll with WireMockSupport with HttpClientV2Support {
 
@@ -87,6 +88,57 @@ class NotificationConnectorSpec extends UnitTestSpec with GuiceOneAppPerSuite wi
           .withHeader(HeaderNames.AUTHORIZATION, equalTo("Bearer token"))
           .withHeader("X-Conversation-ID", equalTo(conversationId))
       )
+    }
+  }
+
+  "NotificationConnector.generate" when {
+
+    def generatedResponses(lrn: String): Elem = {
+      val declaration = Declaration(functionalReferenceId = Some(lrn), typeCode = Some("EXA"), id = Some("26GB12345678901234"))
+      val (_, primaryXml, maybeAuxiliaryXml) = notificationConnector.generate("default", "submit", declaration)
+      maybeAuxiliaryXml shouldBe None
+      XML.loadString(primaryXml)
+    }
+
+    def functionCodes(xml: Elem): Seq[String] = (xml \\ "Response" \ "FunctionCode").map(_.text.trim)
+
+    def responseFor(xml: Elem, functionCode: String) =
+      (xml \\ "Response").find(response => (response \ "FunctionCode").text.trim == functionCode).get
+
+    "the LRN starts with 'S'" should {
+      "send Accepted, Detained and Goods Seized (DMSSEZ) notifications" in {
+        val xml = generatedResponses("SLRN1234567")
+
+        functionCodes(xml) shouldBe Seq("01", "52", "19")
+
+        val seized = responseFor(xml, "19")
+        (seized \ "AdditionalInformation" \ "StatementCode").text shouldBe "A2"
+        (seized \ "AdditionalInformation" \ "StatementTypeCode").text shouldBe "AFB"
+        (seized \ "Declaration" \ "CancellationDateTime" \ "DateTimeString").text.trim should not be empty
+        (seized \ "Declaration" \ "ID").text shouldBe "26GB12345678901234"
+        (seized \ "Declaration" \ "FunctionalReferenceID").text shouldBe "SLRN1234567"
+      }
+    }
+
+    "the LRN starts with 'T'" should {
+      "send Accepted, Detained and Goods Destroyed (DMSDTY) notifications" in {
+        val xml = generatedResponses("TLRN1234567")
+
+        functionCodes(xml) shouldBe Seq("01", "52", "20")
+
+        val destroyed = responseFor(xml, "20")
+        (destroyed \ "AdditionalInformation" \ "StatementTypeCode").text shouldBe "AFB"
+        (destroyed \ "Declaration" \ "CancellationDateTime" \ "DateTimeString").text.trim should not be empty
+      }
+    }
+
+    "the LRN starts with 'V'" should {
+      "send a Detained notification without the seized/destroyed details" in {
+        val xml = generatedResponses("VLRN1234567")
+
+        functionCodes(xml) shouldBe Seq("01", "52")
+        (xml \\ "CancellationDateTime") shouldBe empty
+      }
     }
   }
 
